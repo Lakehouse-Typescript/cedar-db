@@ -2,6 +2,14 @@
   "name": "cedar-typescript",
   "version": "0.1.0",
   "description": "PostgreSQL-style SQL, snapshot transactions and live analytics in an embedded TypeScript database.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lakehouse-Typescript/cedar-typescript.git"
+  },
+  "homepage": "https://github.com/Lakehouse-Typescript/cedar-typescript#readme",
+  "bugs": {
+    "url": "https://github.com/Lakehouse-Typescript/cedar-typescript/issues"
+  },
   "keywords": [
     "sql",
     "typescript",
@@ -36,6 +44,8 @@
     "dist",
     "examples",
     "README.md",
+    "FEATURES.md",
+    "GUIDE.md",
     "LICENSE"
   ],
   "scripts": {

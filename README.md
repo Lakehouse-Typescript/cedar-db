@@ -2,9 +2,11 @@
 
 Run PostgreSQL-style queries and transactions over the same tables in Node.js. Cedar stores data in memory or a local file. Query it from TypeScript or connect a PostgreSQL client over loopback.
 
+Node.js 22.15+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/cedar-typescript/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/cedar-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+
 ## Quick start
 
-Use Node.js 22.15+ in this checkout. The [market example](examples/market.mjs) uses an ASOF join to match each trade with the most recent quote available at that moment.
+In this checkout, the [market example](examples/market.mjs) uses an ASOF join to match each trade with the most recent quote available at that moment.
 
 ```sh
 npm ci
@@ -45,5 +47,3 @@ try {
 Use `npm pack` to build a local archive for another project.
 
 [SQL and transaction guide](GUIDE.md) · [Shell and PostgreSQL drivers](GUIDE.md#shell-and-postgresql-drivers) · [Development](GUIDE.md#development)
-
-[Apache 2.0](LICENSE)
