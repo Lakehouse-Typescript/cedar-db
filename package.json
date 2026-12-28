@@ -1,0 +1,64 @@
+{
+  "name": "cedar-typescript",
+  "version": "0.1.0",
+  "description": "PostgreSQL-style SQL, snapshot transactions and live analytics in an embedded TypeScript database.",
+  "keywords": [
+    "sql",
+    "typescript",
+    "postgresql",
+    "database",
+    "analytics",
+    "mvcc",
+    "asof"
+  ],
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "cedar-ts": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:package": "npm run build && node scripts/package.mjs",
+    "demo": "npm run build && node examples/market.mjs",
+    "prepack": "npm run build",
+    "test:reference": "npm run build && node scripts/reference.mjs",
+    "format": "prettier --write src test examples scripts package.json tsconfig.json",
+    "lint": "prettier --check src test examples scripts package.json tsconfig.json",
+    "check": "npm run typecheck && npm test && npm run lint && npm run test:package"
+  },
+  "dependencies": {
+    "pgsql-ast-parser": ">=11",
+    "postgres-array": ">=2",
+    "postgres-protocol": ">=0.4"
+  },
+  "devDependencies": {
+    "@types/node": ">=22",
+    "pg": ">=8",
+    "prettier": ">=3",
+    "typescript": ">=5.9"
+  }
+}
