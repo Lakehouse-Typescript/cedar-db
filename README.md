@@ -1,8 +1,8 @@
-# Cedar TypeScript — Embedded SQL and snapshot transactions
+# cedar-db — Embedded SQL and snapshot transactions
 
-Run PostgreSQL-style queries and transactions over the same tables in Node.js. Cedar stores data in memory or a local file. Query it from TypeScript or connect a PostgreSQL client over loopback.
+Run PostgreSQL-style queries and transactions over the same tables in Node.js. `cedar-db` is an independent TypeScript implementation inspired by [CedarDB](https://cedardb.com/). Store data in memory or a local file and query it directly or through a PostgreSQL client over loopback.
 
-Node.js 22.15+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/cedar-typescript/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/cedar-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 22.15+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/cedar-db/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/cedar-db/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ## Quick start
 
@@ -19,7 +19,7 @@ Two reads in one transaction show 900 cents for PINE, even as a separate session
 To try a smaller transaction, save this as `orders.mts` in the checkout and run `node --experimental-strip-types orders.mts`.
 
 ```ts
-import { CedarDB } from 'cedar-typescript';
+import { CedarDB } from 'cedar-db';
 
 const db = await CedarDB.open();
 try {

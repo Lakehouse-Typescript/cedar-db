@@ -42,7 +42,7 @@ test('stdin, JSON bigints, help and errors', () => {
     '[{"id":"9007199254740993"}]\n[{"n":2}]\n',
   );
   assert.match(run([], 'SELECT 42 AS answer'), /answer/);
-  assert.match(run(['--help']), /cedar-ts/);
+  assert.match(run(['--help']), /cedar-db/);
   assert.match(run(['--port', '99999', '--serve'], '', 1), /port/);
   assert.match(run(['-c', 'SELECT * FROM missing'], '', 1), /42P01.*missing/);
 });

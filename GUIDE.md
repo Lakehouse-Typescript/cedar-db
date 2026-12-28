@@ -55,6 +55,8 @@ For catalog discovery, query `information_schema.tables`, `information_schema.co
 
 ## Shell and PostgreSQL drivers
 
+The installed package provides the `cedar-db` command and its `cedar-ts` alias. From a checkout, run the same commands with `node dist/cli.js`.
+
 ```sh
 node dist/cli.js market.cedar
 node dist/cli.js market.cedar -f setup.sql --json -c 'SELECT * FROM orders'
@@ -77,7 +79,7 @@ SELECT count(*) FROM products;
 To share the embedded database with a local client from JavaScript, start a listener on an available port.
 
 ```js
-import { open, startServer } from 'cedar-typescript';
+import { open, startServer } from 'cedar-db';
 
 const db = await open('market.cedar');
 const server = await startServer(db, { user: 'cedar', password: process.env.CEDAR_PASSWORD });

@@ -270,7 +270,7 @@ export function scalar(fn: string, args: unknown[], ctx: Context): unknown {
   if (args.some((v) => v == null)) return null;
   switch (fn) {
     case 'version':
-      return 'cedar-typescript 0.1.0';
+      return 'cedar-db 0.1.0';
     case 'current_database':
       return 'cedar';
     case 'current_schema':

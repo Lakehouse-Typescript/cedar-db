@@ -1,14 +1,14 @@
 {
-  "name": "cedar-typescript",
+  "name": "cedar-db",
   "version": "0.1.0",
   "description": "PostgreSQL-style SQL, snapshot transactions and live analytics in an embedded TypeScript database.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lakehouse-Typescript/cedar-typescript.git"
+    "url": "git+https://github.com/Lakehouse-Typescript/cedar-db.git"
   },
-  "homepage": "https://github.com/Lakehouse-Typescript/cedar-typescript#readme",
+  "homepage": "https://github.com/Lakehouse-Typescript/cedar-db#readme",
   "bugs": {
-    "url": "https://github.com/Lakehouse-Typescript/cedar-typescript/issues"
+    "url": "https://github.com/Lakehouse-Typescript/cedar-db/issues"
   },
   "keywords": [
     "sql",
@@ -38,6 +38,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
+    "cedar-db": "./dist/cli.js",
     "cedar-ts": "./dist/cli.js"
   },
   "files": [

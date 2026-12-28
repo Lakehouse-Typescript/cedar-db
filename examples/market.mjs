@@ -1,4 +1,4 @@
-import { CedarDB } from 'cedar-typescript';
+import { CedarDB } from 'cedar-db';
 
 const db = await CedarDB.open();
 try {

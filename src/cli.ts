@@ -8,7 +8,7 @@ import { completeSQL } from './parser.js';
 import { startServer } from './server.js';
 import { CedarError } from './types.js';
 
-const help = `cedar-ts [database | :memory:] [options]
+const help = `cedar-db [database | :memory:] [options]
   -c, --command SQL   Execute SQL. Repeat -c and -f in the desired order.
   -f, --file FILE     Read a SQL script. Use - for standard input.
       --json          Print one JSON array per result set.

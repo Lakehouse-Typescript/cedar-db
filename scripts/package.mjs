@@ -46,8 +46,8 @@ try {
   ]);
 
   const source = [
-    "import { open, type QueryResult } from 'cedar-typescript';",
-    "import { startServer } from 'cedar-typescript/server';",
+    "import { open, type QueryResult } from 'cedar-db';",
+    "import { startServer } from 'cedar-db/server';",
     'async function main() {',
     '  const db = await open();',
     '  const report: QueryResult<{n: number}> = await db.query("select $1::int as n", [42]);',
@@ -78,11 +78,13 @@ try {
     { cwd, stdio: 'inherit' },
   );
   for (const ext of ['js', 'cjs']) assert.equal(node(['example.' + ext]).trim(), '42');
-  const cli = join(cwd, 'node_modules', '.bin', 'cedar-ts');
-  assert.deepEqual(
-    JSON.parse(execFileSync(cli, ['--json', '-c', 'SELECT 6 * 7 AS answer'], { cwd, encoding: 'utf8' })),
-    [{ answer: 42 }],
-  );
+  for (const bin of ['cedar-db', 'cedar-ts']) {
+    const cli = join(cwd, 'node_modules', '.bin', bin);
+    const sql = 'SELECT 6 * 7 AS answer, version() AS engine';
+    assert.deepEqual(JSON.parse(execFileSync(cli, ['--json', '-c', sql], { cwd, encoding: 'utf8' })), [
+      { answer: 42, engine: pkg.name + ' ' + pkg.version },
+    ]);
+  }
   console.log(
     pkg.filename + ' passed strict TypeScript, ESM, CommonJS, server, CLI and market example checks.',
   );
