@@ -1,3 +1,4 @@
+import { displayTimestamp, timestampISO, timestampType } from './timestamp.js';
 import { execute, outcome } from './execute.js';
 import { parseSQL, type Parsed, type Command } from './parser.js';
 import { Store, type Transaction } from './storage.js';
@@ -16,6 +17,9 @@ interface Block {
 function result<T>(data: Outcome): QueryResult<T> {
   // Rows may reference immutable snapshot data. Only detach values crossing the public API.
   const values = structuredClone(data.values);
+  data.columns.forEach(({ type }, i) => {
+    if (timestampType.test(type)) for (const row of values) row[i] = displayTimestamp(row[i]);
+  });
   const rows = values.map((row) => Object.fromEntries(data.columns.map((col, i) => [col.name, row[i]])) as T);
   return { ...data, values, rows };
 }
@@ -66,7 +70,7 @@ export class Connection {
     if (this.closed) throw new CedarError('08003', 'Connection is closed');
   }
   private start(explicit: boolean, readOnly = false): Block {
-    return { tx: this.store.begin(readOnly), now: new Date().toISOString(), failed: false, explicit };
+    return { tx: this.store.begin(readOnly), now: timestampISO(new Date()), failed: false, explicit };
   }
   private finish(commit: boolean) {
     const block = this.block;

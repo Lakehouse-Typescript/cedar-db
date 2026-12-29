@@ -1,3 +1,4 @@
+import { storedTimestamp, timestampType } from './timestamp.js';
 import { DurableLog } from './persistence.js';
 import {
   emptyTable,
@@ -80,6 +81,11 @@ function replay(tables: Catalog, writes: Write[]) {
       const table = entry.def ? emptyTable(entry.def) : tables.get(entry.name)!;
       table.identity.nextId = entry.nextId;
       for (const [key, value] of entry.serials) table.identity.serials.set(key, value);
+      // Older logs stored millisecond ISO strings. Normalize before rebuilding ordered indexes.
+      table.def.columns.forEach(({ type }, i) => {
+        if (timestampType.test(type))
+          for (const { values } of entry.rows) values[i] = storedTimestamp(values[i]);
+      });
       tables.set(entry.name, applyRows(table, entry.removed, entry.rows));
     }
   }

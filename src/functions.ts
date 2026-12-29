@@ -2,6 +2,7 @@ import { Accumulator, incremental } from './aggregate.js';
 import type { ExprCall } from 'pgsql-ast-parser';
 import { CedarError, type Context, type Scope, unsupported } from './types.js';
 import { cast, compare, finite, key, vector } from './values.js';
+import { timestampISO, toMicros } from './timestamp.js';
 import { evaluate } from './expr.js';
 import { compareKeys } from './windows.js';
 
@@ -116,7 +117,8 @@ export function aggregate(call: ExprCall, scope: Scope, ctx: Context): unknown {
 }
 
 export function datePart(part: string, value: unknown): number {
-  const d = new Date(String(value));
+  const iso = String(cast(value, 'timestamp'));
+  const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) throw new CedarError('22007', 'invalid date');
   switch (part.toLowerCase()) {
     case 'year':
@@ -134,15 +136,20 @@ export function datePart(part: string, value: unknown): number {
     case 'minute':
       return d.getUTCMinutes();
     case 'second':
-      return d.getUTCSeconds() + d.getUTCMilliseconds() / 1000;
+      return Number(iso.slice(17, -1));
+    case 'microseconds':
+      return d.getUTCSeconds() * 1_000_000 + Number(iso.slice(20, -1));
     case 'epoch':
-      return d.getTime() / 1000;
+      return Number(toMicros(iso)) / 1_000_000;
     default:
       return unsupported('date field ' + part);
   }
 }
 function dateTrunc(part: string, value: unknown): string {
-  const d = new Date(String(cast(value, 'timestamp')));
+  const iso = String(cast(value, 'timestamp'));
+  if (part.toLowerCase() === 'microseconds') return iso;
+  const d = new Date(iso);
+  if (part.toLowerCase() === 'milliseconds') return timestampISO(d);
   const level = ['year', 'quarter', 'month', 'day', 'hour', 'minute', 'second'].indexOf(part.toLowerCase());
   if (level < 0) unsupported('date_trunc field ' + part);
   if (level <= 2) d.setUTCDate(1);
@@ -152,7 +159,7 @@ function dateTrunc(part: string, value: unknown): string {
   if (level <= 4) d.setUTCMinutes(0);
   if (level <= 5) d.setUTCSeconds(0);
   d.setUTCMilliseconds(0);
-  return d.toISOString();
+  return timestampISO(d);
 }
 function distance(fn: string, left: unknown, right: unknown) {
   const a = vector(left),

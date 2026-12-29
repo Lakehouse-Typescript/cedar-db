@@ -48,7 +48,7 @@ function normalize(rows, fields) {
     row.map((value, i) => {
       if (value == null) return value;
       // The pg text codec returns strings for int8 and numeric. Keep the full
-      // integer width. The only numeric output in these fixtures is AVG(int).
+      // integer width. Numeric outputs here are averages and date parts.
       if (fields[i].dataTypeID === 20) return BigInt(value);
       if (fields[i].dataTypeID === 1700) return Number(value);
       return value;
@@ -94,6 +94,13 @@ async function session(db) {
 async function compare(db) {
   const write = await session(db);
   const read = await session(db);
+  await read(
+    `SELECT extract(second FROM $1::timestamptz) AS seconds,
+      extract(epoch FROM $2::timestamp) AS before_epoch,
+      extract(second FROM $3::timestamp(3)) AS rounded,
+      date_part('microseconds', $1::timestamptz + interval '1 microsecond') AS tick`,
+    ['2025-02-03 12:00:00.123456+02', '1969-12-31 23:59:59.999999', '1999-12-31 23:59:59.9995'],
+  );
   await write('CREATE TABLE desks (id integer PRIMARY KEY, name text UNIQUE NOT NULL)');
   await write(`CREATE TABLE trades (
     id integer PRIMARY KEY, desk integer NOT NULL REFERENCES desks(id),

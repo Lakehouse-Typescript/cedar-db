@@ -141,3 +141,58 @@ test('timestamp bounds, date truncation and JSON operations keep their SQL types
     [[['a', null, 'NULL'], 'hello', '2024-02-29']],
   );
 });
+
+test('microsecond timestamps sort across millisecond boundaries and support exact arithmetic', async (t) => {
+  const db = await fixture(t);
+  await db.exec('create table ticks(ts timestamptz primary key)');
+  await db.copyFrom('ticks', undefined, [
+    ['2025-02-03 10:00:00.123001+00'],
+    ['2025-02-03 12:00:00.123456+02'],
+    [new Date('2025-02-03T10:00:00.123Z')],
+    ['2025-02-03 10:00:00.122999Z'],
+  ]);
+  const exact = '2025-02-03T10:00:00.123456Z';
+  assert.deepEqual(
+    (await db.query('select ts from ticks where ts >= $1 order by ts', ['2025-02-03 10:00:00.123'])).values,
+    [['2025-02-03T10:00:00.123Z'], ['2025-02-03T10:00:00.123001Z'], [exact]],
+  );
+  await assert.rejects(db.query('insert into ticks values ($1)', [exact]), { code: '23505' });
+  const result = await db.query(
+    `select extract(second from ts), date_part('microseconds', ts),
+      date_trunc('milliseconds', ts), ts - interval '457 microseconds',
+      ts + interval '1 day' from ticks where ts = $1`,
+    [exact],
+  );
+  assert.deepEqual(result.values, [
+    [
+      0.123456,
+      123456,
+      '2025-02-03T10:00:00.123Z',
+      '2025-02-03T10:00:00.122999Z',
+      '2025-02-04T10:00:00.123456Z',
+    ],
+  ]);
+});
+
+test('timestamp precision rounds across dates and validates the calendar', async (t) => {
+  const db = await fixture(t);
+  const result = await db.query(`select '2024-02-29 23:59:59.9999999'::timestamp,
+    '2000-01-01 00:00:00.0005'::timestamptz(3), '1999-12-31 23:59:59.9995'::timestamp(3),
+    '2024-12-31 22:59:59.500-01'::timestamptz(0), try('1900-02-29'::timestamp),
+    try('2024-04-31'::date), '2000-02-29'::date,
+    extract(epoch from timestamp '1969-12-31 23:59:59.999999'),
+    timestamp '2000-01-01' + interval '9007199254740993 microseconds'`);
+  assert.deepEqual(result.values, [
+    [
+      '2024-03-01T00:00:00.000Z',
+      '2000-01-01T00:00:00.001Z',
+      '1999-12-31T23:59:59.999Z',
+      '2025-01-01T00:00:00.000Z',
+      null,
+      null,
+      '2000-02-29',
+      -0.000001,
+      '2285-06-04T23:47:34.740993Z',
+    ],
+  ]);
+});

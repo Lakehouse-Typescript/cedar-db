@@ -11,6 +11,7 @@ import {
   type SessionContext,
 } from 'postgres-protocol';
 import { copy } from './copy.js';
+import { fromMicros, toMicros } from './timestamp.js';
 import type { CedarDB, Connection } from './database.js';
 import { CedarError, type Column, type QueryResult } from './types.js';
 
@@ -93,16 +94,16 @@ function parameter({ value, format, typeOid }: BoundParameter, codec: PostgresTe
     case 701:
       requireSize(8);
       return value.readDoubleBE();
-    case 1082:
-    case 1114:
-    case 1184: {
-      requireSize(typeOid === 1082 ? 4 : 8);
-      const offset =
-        typeOid === 1082 ? value.readInt32BE() * 86_400_000 : Number(value.readBigInt64BE() / 1000n);
-      const date = new Date(pgEpoch + offset);
+    case 1082: {
+      requireSize(4);
+      const date = new Date(pgEpoch + value.readInt32BE() * 86_400_000);
       if (!Number.isFinite(date.getTime())) throw new PostgresError('Date out of range', { code: '22008' });
-      return typeOid === 1082 ? date.toISOString().slice(0, 10) : date.toISOString();
+      return date.toISOString().slice(0, 10);
     }
+    case 1114:
+    case 1184:
+      requireSize(8);
+      return fromMicros(value.readBigInt64BE(), pgEpoch);
     case 2950: {
       requireSize(16);
       const hex = value.toString('hex');
@@ -161,9 +162,8 @@ function field(value: unknown, type: string, codec: PostgresTextCodec): QueryVal
         case 'timestamp':
         case 'timestamptz': {
           const bytes = Buffer.alloc(types[type][1]);
-          const offset = Date.parse(String(value)) - pgEpoch;
-          if (type === 'date') bytes.writeInt32BE(offset / 86_400_000);
-          else bytes.writeBigInt64BE(BigInt(offset) * 1000n);
+          if (type === 'date') bytes.writeInt32BE((Date.parse(String(value)) - pgEpoch) / 86_400_000);
+          else bytes.writeBigInt64BE(toMicros(String(value), pgEpoch));
           return bytes;
         }
         case 'integer':

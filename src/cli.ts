@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { text } from 'node:stream/consumers';
@@ -8,13 +9,17 @@ import { completeSQL } from './parser.js';
 import { startServer } from './server.js';
 import { CedarError } from './types.js';
 
-const help = `cedar-db [database | :memory:] [options]
+const help = `Usage: cedar-db [database | :memory:] [options]
   -c, --command SQL   Execute SQL. Repeat -c and -f in the desired order.
   -f, --file FILE     Read a SQL script. Use - for standard input.
       --json          Print one JSON array per result set.
       --serve         Start a PostgreSQL server on 127.0.0.1 after setup commands.
       --port PORT     Listen on this port (default 5433, 0 picks a free port).
   -h, --help          Show this help.
+      --version       Print the package version.
+
+Example:
+  cedar-db :memory: -c "SELECT 1" --json
 
 The default database runs in memory. Pipe SQL in or start an interactive shell.
 Set CEDAR_PASSWORD for SCRAM authentication. The default trusts local clients.`;
@@ -100,6 +105,11 @@ async function serve(db: CedarDB, port: number) {
 }
 
 async function main() {
+  if (process.argv.length === 3 && process.argv[2] === '--version') {
+    const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
+    console.log(version);
+    return;
+  }
   const { values, positionals, tokens } = parseArgs({
     allowPositionals: true,
     tokens: true,
@@ -144,6 +154,9 @@ async function main() {
 }
 
 main().catch((error) => {
+  if (error instanceof Error && 'code' in error && error.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION') {
+    error.message = error.message.split('. To specify a positional argument')[0] + '\nRun cedar-db --help for usage.';
+  }
   report(error);
   process.exitCode = 1;
 });

@@ -1,6 +1,7 @@
 import type { DataTypeDef } from 'pgsql-ast-parser';
 import { parse as parseArrayLiteral } from 'postgres-array';
 import { CedarError } from './types.js';
+import { timestampISO } from './timestamp.js';
 
 const aliases = new Map(
   Object.entries({
@@ -109,24 +110,47 @@ export function finite(n: number): number {
   if (!Number.isFinite(n)) outOfRange('number');
   return n;
 }
-function time(value: unknown, type: string): string {
+const monthDays = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+function time(value: unknown, type: string, precision = 6): string {
   if (value instanceof Date && Number.isFinite(value.getTime())) {
-    return type === 'date' ? value.toISOString().slice(0, 10) : value.toISOString();
+    if (type === 'date') return value.toISOString().slice(0, 10);
+    if (precision >= 3) return timestampISO(value);
+    value = value.toISOString();
   }
   const raw = String(value).trim();
   const m =
-    /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}(?::?\d{2})?)?)?$/i.exec(
+    /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}(?::?\d{2})?)?)?$/i.exec(
       raw,
     );
   if (!m || Number(m[4]) > 23 || Number(m[5]) > 59 || Number(m[6]) > 59) invalid(type, value);
-  const day = raw.slice(0, 10);
-  const check = new Date(day);
-  if (!Number.isFinite(check.getTime()) || check.toISOString().slice(0, 10) !== day) invalid(type, value);
-  if (type === 'date') return day;
-  const iso = m[4] ? raw.replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00') + (m[7] ? '' : 'Z') : day;
-  const result = new Date(iso);
-  if (!Number.isFinite(result.getTime())) invalid(type, value);
-  return result.toISOString();
+  const year = Number(m[1]),
+    month = Number(m[2]),
+    day = Number(m[3]);
+  const leap = month === 2 && year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  if (month < 1 || month > 12 || day < 1 || day > (leap ? 29 : monthDays[month])) invalid(type, value);
+  const date = raw.slice(0, 10);
+  if (type === 'date') return date;
+  let seconds = date + 'T' + (m[4] ?? '00') + ':' + (m[5] ?? '00') + ':' + (m[6] ?? '00');
+  const zone = m[8];
+  if (zone && !/^(Z|[+-]00(?::?00)?)$/i.test(zone)) {
+    const offset = Date.parse(seconds + (zone.length === 3 ? zone + ':00' : zone));
+    if (!Number.isFinite(offset)) invalid(type, value);
+    seconds = timestampISO(new Date(offset)).slice(0, 19);
+  }
+  const fraction = m[7] ?? '';
+  let micros = Number(fraction.slice(0, 6).padEnd(6, '0'));
+  if (fraction.length > 6) {
+    const next = Number(fraction[6]);
+    if (next > 5 || (next === 5 && (micros % 2 || /[1-9]/.test(fraction.slice(7))))) micros++;
+  }
+  if (precision < 6) {
+    const step = 10 ** (6 - precision);
+    // PostgreSQL rounds ties away from its 2000-01-01 epoch.
+    micros = Math.floor((micros + step / 2 - (seconds < '2000' ? 1 : 0)) / step) * step;
+  }
+  if (micros === 1_000_000) return timestampISO(new Date(Date.parse(seconds + 'Z') + 1000));
+  return seconds + '.' + String(micros).padStart(6, '0') + 'Z';
 }
 export function vector(value: unknown, size?: number): number[] {
   if (typeof value === 'string') {
@@ -203,7 +227,7 @@ export function cast(value: unknown, type: string, config?: number[]): unknown {
     case 'timestamp':
     case 'timestamptz':
     case 'date':
-      return time(value, type);
+      return time(value, type, config?.[0]);
     case 'uuid':
       if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(raw())) invalid(type, value);
       return raw().toLowerCase();
@@ -217,7 +241,9 @@ export function cast(value: unknown, type: string, config?: number[]): unknown {
     case 'vector':
       return vector(value, config?.[0]);
     case 'interval': {
-      const m = /^([+-]?\d+(?:\.\d+)?)\s*(days?|hours?|minutes?|seconds?|milliseconds?)$/i.exec(raw());
+      const m = /^([+-]?\d+(?:\.\d+)?)\s*(days?|hours?|minutes?|seconds?|milliseconds?|microseconds?)$/i.exec(
+        raw(),
+      );
       if (!m) invalid(type, value);
       return raw();
     }

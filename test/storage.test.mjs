@@ -326,3 +326,32 @@ test('bounded index scans respect the equality prefix, endpoints and null orderi
   assert.equal(tx.range('accounts', [], [], 'price', { lower: at(3) }), undefined);
   db.close();
 });
+
+test('millisecond checkpoints rebuild timestamp indexes in microsecond order', (t) => {
+  const path = pathFor(t);
+  const db = new Store(path);
+  const tx = db.begin();
+  const def = definition('ticks');
+  def.columns[0] = { name: 'id', type: 'timestamptz', nullable: false };
+  def.columns[1].type = 'timestamp[]';
+  tx.create(def);
+  const legacy = '2025-02-03T10:00:00.123Z';
+  const exact = '2025-02-03T10:00:00.123001Z';
+  tx.insert('ticks', [legacy, [legacy, null]]);
+  tx.insert('ticks', [exact, [exact]]);
+  tx.commit();
+  db.close();
+
+  const reopened = new Store(path);
+  const reader = reopened.begin();
+  const aligned = '2025-02-03T10:00:00.123000Z';
+  assert.deepEqual(
+    [...reader.lookup('ticks', ['id'], [aligned])].map((r) => r.values),
+    [[aligned, [aligned, null]]],
+  );
+  assert.deepEqual(
+    [...reader.lookup('ticks', ['id'], [exact])].map((r) => r.values),
+    [[exact, [exact]]],
+  );
+  reopened.close();
+});

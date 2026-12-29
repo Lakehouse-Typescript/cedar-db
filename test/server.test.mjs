@@ -243,3 +243,42 @@ test('text COPY escapes round-trip and failed batches roll back atomically', asy
     await client.close();
   }
 });
+
+test('PostgreSQL timestamp parameters, results and COPY preserve all six fractional digits', async (t) => {
+  const { config, connect } = await fixture(t);
+  const client = await PostgresProtocolClient.connect(config);
+  t.after(() => client.close());
+  await client.query('CREATE TABLE ticks(ts timestamp, at_time timestamptz)');
+  const negative = Buffer.alloc(8, 255);
+  const positive = Buffer.alloc(8);
+  positive.writeBigInt64BE(123n);
+  await client.query('INSERT INTO ticks VALUES ($1, $2)', [
+    { typeOid: 1114, format: 1, value: negative },
+    { typeOid: 1184, format: 1, value: positive },
+  ]);
+  await client.copyFrom('COPY ticks FROM STDIN WITH CSV', [
+    Buffer.from('2025-02-03 10:00:00.123'),
+    Buffer.from('456,2025-02-03 12:00:00.123456+02\n'),
+  ]);
+  const [selected] = await client.query('SELECT * FROM ticks ORDER BY ts');
+  assert.deepEqual(selected.rows, [
+    ['1999-12-31 23:59:59.999999', '2000-01-01 00:00:00.000123+00'],
+    ['2025-02-03 10:00:00.123456', '2025-02-03 10:00:00.123456+00'],
+  ]);
+  const chunks = [];
+  await client.copyTo('COPY ticks TO STDOUT', (b) => chunks.push(b));
+  assert.equal(Buffer.concat(chunks).toString(), selected.rows.map((r) => r.join('\t') + '\n').join(''));
+  const pgClient = await connect();
+  // Read the wire payload directly, since JavaScript Date only preserves milliseconds.
+  const result = await pgClient.query({
+    text: 'SELECT $1::timestamp AS ts, $2::timestamptz AS tz',
+    values: ['2000-01-01 00:00:00.000123', positive],
+    types: { getTypeParser: () => (v) => v },
+    binary: true,
+  });
+  assert.deepEqual(result.rows, [{ ts: positive, tz: positive }]);
+  await assert.rejects(
+    client.query('SELECT $1::timestamp', [{ typeOid: 1114, format: 1, value: Buffer.alloc(7) }]),
+    { code: '22P03' },
+  );
+});

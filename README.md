@@ -1,12 +1,12 @@
-# cedar-db — Embedded SQL and snapshot transactions
+# cedar-db
 
-Run PostgreSQL-style queries and transactions over the same tables in Node.js. `cedar-db` is an independent TypeScript implementation inspired by [CedarDB](https://cedardb.com/). Store data in memory or a local file and query it directly or through a PostgreSQL client over loopback.
+Run PostgreSQL-style SQL in Node.js and read a consistent snapshot while other sessions write. This independent TypeScript implementation draws on [CedarDB](https://cedardb.com/). Keep tables in memory or in a local file, and query them from TypeScript or a local PostgreSQL client.
 
 Node.js 22.15+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/cedar-db/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/cedar-db/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ## Quick start
 
-In this checkout, the [market example](examples/market.mjs) uses an ASOF join to match each trade with the most recent quote available at that moment.
+What was the price when each trade went through? The [market example](examples/market.mjs) uses an `ASOF JOIN` to find the most recent quote as of each trade. Run it from the repository root.
 
 ```sh
 npm ci
@@ -14,9 +14,13 @@ npm run demo
 node dist/cli.js --json -c 'SELECT sum(i) AS total FROM generate_series(1, 100) i'
 ```
 
-Two reads in one transaction show 900 cents for PINE, even as a separate session adds a trade. The next transaction sees 2,100 cents. The shell query returns `[{"total":5050}]`.
+PINE starts at `900` cents. A second session adds a trade worth `1200` cents while the first session is reading. The reader keeps its snapshot, so `before` and `during` both show `900`. The next read, `after`, shows `2100`.
 
-To try a smaller transaction, save this as `orders.mts` in the checkout and run `node --experimental-strip-types orders.mts`.
+The final shell command sums the integers from 1 to 100 and prints `[{"total":5050}]`.
+
+### Update orders in a transaction
+
+Save this as `orders.mts` in the repository root and run `node --experimental-strip-types orders.mts`. The update and insert commit together, bringing the Oslo total to `1250` cents.
 
 ```ts
 import { CedarDB } from 'cedar-db';

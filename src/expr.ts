@@ -2,6 +2,7 @@ import type { Expr, ExprRef, SelectedColumn, SelectStatement } from 'pgsql-ast-p
 import { CedarError, type Column, type Context, type Row, type Scope, unsupported } from './types.js';
 import { cast, compare, finite, typeName, valueType } from './values.js';
 import { aggregate, datePart, functionType, isAggregateFunction, scalar, validateCall } from './functions.js';
+import { displayTimestamp, fromMicros, timestampType, toMicros } from './timestamp.js';
 import { columnIndex } from './joins.js';
 import { select } from './select.js';
 import { isSelect } from './parser.js';
@@ -259,18 +260,21 @@ function like(value: string, pattern: string, fold: boolean) {
 
 function arithmetic(op: string, a: unknown, b: unknown, t: string) {
   if (t === 'timestamp' && (op === '+' || op === '-')) {
-    const m = /^([+-]?[\d.]+)\s*(day|hour|minute|second|millisecond)s?$/i.exec(String(b));
+    const m = /^([+-]?[\d.]+)\s*(day|hour|minute|second|millisecond|microsecond)s?$/i.exec(String(b));
     const units: Record<string, number> = {
-      day: 86400000,
-      hour: 3600000,
-      minute: 60000,
-      second: 1000,
-      millisecond: 1,
+      day: 86_400_000_000,
+      hour: 3_600_000_000,
+      minute: 60_000_000,
+      second: 1_000_000,
+      millisecond: 1000,
+      microsecond: 1,
     };
     if (!m) unsupported('timestamp arithmetic');
-    return new Date(
-      Date.parse(String(a)) + (op === '-' ? -1 : 1) * Number(m[1]) * units[m[2].toLowerCase()],
-    ).toISOString();
+    const unit = units[m[2].toLowerCase()];
+    const delta = m[1].includes('.')
+      ? BigInt(Math.round(finite(Number(m[1]) * unit)))
+      : BigInt(m[1]) * BigInt(unit);
+    return fromMicros(toMicros(String(a)) + (op === '-' ? -delta : delta));
   }
   if ((op === '/' || op === '%') && Number(b) === 0) throw new CedarError('22012', 'division by zero');
   if (
@@ -419,7 +423,9 @@ export function evaluate(e: Expr, s: Scope, ctx: Context): unknown {
     case 'cast': {
       const target = typeName(e.to),
         config = e.to.kind ? undefined : e.to.config;
-      const v = read(e.operand);
+      let v = read(e.operand);
+      if (target === 'text' && timestampType.test(ctx.expressionTypes.get(e.operand) ?? ''))
+        v = displayTimestamp(v);
       if (target === 'text' && config && v != null && !ctx.inTry)
         return Array.from(String(cast(v, 'text')))
           .slice(0, config[0])
