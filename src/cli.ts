@@ -9,7 +9,10 @@ import { completeSQL } from './parser.js';
 import { startServer } from './server.js';
 import { CedarError } from './types.js';
 
-const help = `Usage: cedar-db [database | :memory:] [options]
+const invokedName = process.argv[1]?.split(/[\\/]/).pop();
+const cliName = invokedName === 'cedar-ts' ? invokedName : 'cedar-db';
+
+const help = `Usage: ${cliName} [database | :memory:] [options]
   -c, --command SQL   Execute SQL. Repeat -c and -f in the desired order.
   -f, --file FILE     Read a SQL script. Use - for standard input.
       --json          Print one JSON array per result set.
@@ -19,7 +22,7 @@ const help = `Usage: cedar-db [database | :memory:] [options]
       --version       Print the package version.
 
 Example:
-  cedar-db :memory: -c "SELECT 1" --json
+  ${cliName} :memory: -c "SELECT 1" --json
 
 The default database runs in memory. Pipe SQL in or start an interactive shell.
 Set CEDAR_PASSWORD for SCRAM authentication. The default trusts local clients.`;
@@ -155,7 +158,8 @@ async function main() {
 
 main().catch((error) => {
   if (error instanceof Error && 'code' in error && error.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION') {
-    error.message = error.message.split('. To specify a positional argument')[0] + '\nRun cedar-db --help for usage.';
+    error.message =
+      error.message.split('. To specify a positional argument')[0] + `\nRun ${cliName} --help for usage.`;
   }
   report(error);
   process.exitCode = 1;
