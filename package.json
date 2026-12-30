@@ -58,7 +58,10 @@
     "prepack": "npm run build",
     "test:reference": "npm run build && node scripts/reference.mjs",
     "format": "prettier --write src test examples scripts package.json tsconfig.json",
-    "lint": "prettier --check src test examples scripts package.json tsconfig.json",
+    "lint": "node scripts/lint.mjs && npm run lint:format",
+    "lint:folders": "node scripts/lint.mjs --folders",
+    "lint:code": "oxlint . --disable-nested-config --format unix",
+    "lint:format": "node scripts/lint-format.mjs src test examples scripts package.json tsconfig.json",
     "check": "npm run typecheck && npm test && npm run lint && npm run test:package"
   },
   "dependencies": {
@@ -68,6 +71,7 @@
   },
   "devDependencies": {
     "@types/node": ">=22",
+    "oxlint": ">=1.95.0",
     "pg": ">=8",
     "prettier": ">=3",
     "typescript": ">=5.9"
