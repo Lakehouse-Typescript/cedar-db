@@ -5,8 +5,8 @@ import { Store, type Transaction } from './storage.js';
 import { CedarError, type Context, type Description, type QueryResult } from './types.js';
 import { copyRows, type Outcome } from './mutations.js';
 
-type Params = readonly unknown[];
-type DefaultRow = Record<string, unknown>;
+export type QueryParameters = readonly unknown[];
+export type QueryRow = Record<string, unknown>;
 interface Block {
   tx: Transaction;
   now: string;
@@ -23,7 +23,7 @@ function result<T>(data: Outcome): QueryResult<T> {
   const rows = values.map((row) => Object.fromEntries(data.columns.map((col, i) => [col.name, row[i]])) as T);
   return { ...data, values, rows };
 }
-function context(block: Block, params: Params, n: number, describe = false): Context {
+function context(block: Block, params: QueryParameters, n: number, describe = false): Context {
   return {
     tx: block.tx,
     now: block.now,
@@ -79,7 +79,7 @@ export class Connection {
     if (commit && !block.failed) block.tx.commit();
     else block.tx.rollback();
   }
-  private command({ statement: stmt, parameters }: Parsed, params: Params): Outcome {
+  private command({ statement: stmt, parameters }: Parsed, params: QueryParameters): Outcome {
     if (this.block?.failed && !['rollback', 'rollback to', 'commit'].includes(stmt.type)) aborted();
     if (params.length !== parameters)
       throw new CedarError('08P01', 'expected ' + parameters + ' parameters, received ' + params.length);
@@ -129,7 +129,7 @@ export class Connection {
     }
     return parsed;
   }
-  private run<T>(sql: string, params: Params): QueryResult<T>[] {
+  private run<T>(sql: string, params: QueryParameters): QueryResult<T>[] {
     this.check();
     try {
       const statements = this.parse(sql);
@@ -162,22 +162,22 @@ export class Connection {
       throw error;
     }
   }
-  async queryMany<T = DefaultRow>(sql: string, params: Params = []): Promise<QueryResult<T>[]> {
+  async queryMany<T = QueryRow>(sql: string, params: QueryParameters = []): Promise<QueryResult<T>[]> {
     return this.run<T>(sql, params);
   }
-  async query<T = DefaultRow>(sql: string, params: Params = []): Promise<QueryResult<T>> {
+  async query<T = QueryRow>(sql: string, params: QueryParameters = []): Promise<QueryResult<T>> {
     return this.run<T>(sql, params).at(-1) ?? result<T>(outcome(''));
   }
-  async all<T = DefaultRow>(sql: string, params: Params = []): Promise<T[]> {
+  async all<T = QueryRow>(sql: string, params: QueryParameters = []): Promise<T[]> {
     return (await this.query<T>(sql, params)).rows;
   }
-  async get<T = DefaultRow>(sql: string, params: Params = []): Promise<T | undefined> {
+  async get<T = QueryRow>(sql: string, params: QueryParameters = []): Promise<T | undefined> {
     return (await this.query<T>(sql, params)).rows[0];
   }
-  async exec(sql: string, params: Params = []): Promise<void> {
+  async exec(sql: string, params: QueryParameters = []): Promise<void> {
     this.run(sql, params);
   }
-  sql<T = DefaultRow>(parts: TemplateStringsArray, ...values: unknown[]): Promise<QueryResult<T>> {
+  sql<T = QueryRow>(parts: TemplateStringsArray, ...values: unknown[]): Promise<QueryResult<T>> {
     const text = parts.reduce((sql, piece, i) => sql + '$' + i + piece);
     return this.query<T>(text, values);
   }
@@ -200,7 +200,7 @@ export class Connection {
       temporary?.tx.rollback();
     }
   }
-  async prepare<T = DefaultRow>(sql: string): Promise<PreparedStatement<T>> {
+  async prepare<T = QueryRow>(sql: string): Promise<PreparedStatement<T>> {
     const description = await this.describe(sql);
     return new PreparedStatement<T>(this, sql, description);
   }
@@ -237,21 +237,21 @@ export class Connection {
   }
 }
 
-export class PreparedStatement<T = DefaultRow> {
+export class PreparedStatement<T = QueryRow> {
   private closed = false;
   constructor(
     private session: Connection,
     readonly text: string,
     readonly description: Description,
   ) {}
-  async query(params: Params = []): Promise<QueryResult<T>> {
+  async query(params: QueryParameters = []): Promise<QueryResult<T>> {
     if (this.closed) throw new CedarError('26000', 'prepared statement is closed');
     return this.session.query<T>(this.text, params);
   }
-  async all(params: Params = []): Promise<T[]> {
+  async all(params: QueryParameters = []): Promise<T[]> {
     return (await this.query(params)).rows;
   }
-  async get(params: Params = []): Promise<T | undefined> {
+  async get(params: QueryParameters = []): Promise<T | undefined> {
     return (await this.query(params)).rows[0];
   }
   async close() {

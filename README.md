@@ -2,7 +2,7 @@
 
 Run PostgreSQL-style SQL in Node.js and read a consistent snapshot while other sessions write. This independent TypeScript implementation draws on [CedarDB](https://cedardb.com/). Keep tables in memory or in a local file, and query them from TypeScript or a local PostgreSQL client.
 
-Node.js 22.15+ · [Quick start](#quick-start) · [CLI](#command-line) · [Features](https://github.com/Lakehouse-Typescript/cedar-db/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/cedar-db/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 22.15+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [CLI](#command-line) · [Features](https://github.com/Lakehouse-Typescript/cedar-db/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/cedar-db/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ## Quick start
 
@@ -57,3 +57,15 @@ After `npm run build`, use `node dist/cli.js --help` for options or `node dist/c
 Try `node dist/cli.js :memory: -c "SELECT 40 + 2 AS answer" --json`. The single value, `42`, makes it easy to check how a script receives a column name and a number.
 
 [SQL and transaction guide](GUIDE.md) · [Shell and PostgreSQL drivers](GUIDE.md#shell-and-postgresql-drivers) · [Development](GUIDE.md#development)
+
+## Install from source
+
+From the repository root, install this checkout in a temporary project. The last command prints the version of the installed `cedar-db` CLI.
+
+```sh
+npm install
+app=$(mktemp -d)
+npm pack --silent --pack-destination "$app"
+npm --prefix "$app" install "$app"/*.tgz
+"$app/node_modules/.bin/cedar-db" --version
+```
