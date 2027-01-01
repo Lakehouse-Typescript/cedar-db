@@ -1,6 +1,8 @@
 # Cedar SQL, transactions and PostgreSQL drivers
 
-[Quick start](README.md) · [Engine](#engine-and-sql) · [Shell and drivers](#shell-and-postgresql-drivers) · [Development](#development)
+[Project overview](README.md) · [Quick start](README.md#quick-start) · [CLI](README.md#command-line) · [Features](FEATURES.md)
+
+[Engine](#engine-and-sql) · [Shell and drivers](#shell-and-postgresql-drivers) · [Development](#development)
 
 This independent project takes inspiration from [CedarDB](https://cedardb.com/), especially its [snapshot isolation](https://cedardb.com/docs/references/transactions/), [ASOF joins](https://cedardb.com/docs/references/advanced/asof_join/), and [TRY expressions](https://cedardb.com/docs/references/expressions/try/). It implements a subset of PostgreSQL-style SQL with its own TypeScript storage and execution engine. [pgsql-ast-parser](https://www.npmjs.com/package/pgsql-ast-parser) supplies the base syntax tree and [postgres-protocol](https://www.npmjs.com/package/postgres-protocol) supplies the wire protocol.
 

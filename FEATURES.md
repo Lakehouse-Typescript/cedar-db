@@ -1,11 +1,11 @@
 # Cedar features
 
-[Quick start](README.md) · [SQL and transaction guide](GUIDE.md)
+[Project overview](README.md) · [Quick start](README.md#quick-start) · [CLI](README.md#command-line) · [Guide](GUIDE.md)
 
 ## Query changing data
 
 - Match each trade to the latest quote available at trade time with an `ASOF JOIN` in the [market example](examples/market.mjs).
-- Build reports with window functions, grouped aggregates and common table expressions. Inspect the [query plan](GUIDE.md#engine-and-sql) with `EXPLAIN ANALYZE`.
+- Build reports with window functions, grouped aggregates and common table expressions. Run `EXPLAIN ANALYZE` to see how the engine executes the [query plan](GUIDE.md#engine-and-sql).
 
 ## Work with snapshots
 

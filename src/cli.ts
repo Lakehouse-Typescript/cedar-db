@@ -19,7 +19,7 @@ const help = `Usage: ${cliName} [database | :memory:] [options]
       --serve         Start a PostgreSQL server on 127.0.0.1 after setup commands.
       --port PORT     Listen on this port (default 5433, 0 picks a free port).
   -h, --help          Show this help.
-      --version       Print the package version.
+      --version       Print the installed version.
 
 Example:
   ${cliName} :memory: -c "SELECT 1" --json
