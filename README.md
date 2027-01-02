@@ -1,4 +1,4 @@
-# cedar-db
+# cedar-db - Embedded SQL with PostgreSQL syntax and snapshot transactions
 
 Run PostgreSQL-style SQL in Node.js and read a consistent snapshot while other sessions write. This independent TypeScript implementation draws on [CedarDB](https://cedardb.com/). Keep tables in memory or in a local file, and query them from TypeScript or a local PostgreSQL client.
 

@@ -1,6 +1,6 @@
 import type { Expr, ExprCall } from 'pgsql-ast-parser';
 import { evaluate } from './expr.js';
-import { columnIndex } from './joins.js';
+import { columnIndex } from './column-lookup.js';
 import type { StoredRow } from './table.js';
 import { CedarError, type Column, type Context, type Row, type Scope } from './types.js';
 import { compare, finite, key } from './values.js';

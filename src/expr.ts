@@ -3,7 +3,7 @@ import { CedarError, type Column, type Context, type Row, type Scope, unsupporte
 import { cast, compare, finite, typeName, valueType } from './values.js';
 import { aggregate, datePart, functionType, isAggregateFunction, scalar, validateCall } from './functions.js';
 import { displayTimestamp, timestampType } from './timestamp.js';
-import { columnIndex } from './joins.js';
+import { columnIndex } from './column-lookup.js';
 import { select } from './select.js';
 import { isSelect } from './parser.js';
 import { visitExpressions } from './windows.js';

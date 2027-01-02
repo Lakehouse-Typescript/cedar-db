@@ -1,26 +1,14 @@
-import type { Expr, ExprRef, JoinClause } from 'pgsql-ast-parser';
+import type { Expr, JoinClause } from 'pgsql-ast-parser';
 import { evaluate, infer } from './expr.js';
 import { CedarError, type Column, type Context, type Relation, type Row } from './types.js';
 import { compare, key } from './values.js';
+import { columnIndex } from './column-lookup.js';
+export { columnIndex } from './column-lookup.js';
 
 export function conjuncts(expr: Expr): Expr[] {
   return expr.type === 'binary' && expr.op === 'AND'
     ? [...conjuncts(expr.left), ...conjuncts(expr.right)]
     : [expr];
-}
-
-export function columnIndex(columns: Column[], ref: ExprRef): number {
-  let match = -1;
-  for (const [i, col] of columns.entries()) {
-    if (
-      col.name !== ref.name ||
-      (ref.table ? col.table !== ref.table.name || col.unqualifiedOnly : col.qualifiedOnly)
-    )
-      continue;
-    if (match !== -1) throw new CedarError('42702', `column "${ref.name}" is ambiguous`);
-    match = i;
-  }
-  return match;
 }
 
 type Pair = { left: number; right: number };

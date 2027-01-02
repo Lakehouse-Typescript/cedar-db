@@ -13,7 +13,7 @@ import type {
 import { incremental, streamGroups } from './aggregate.js';
 import { evaluate, hint, infer, isAggregate, project } from './expr.js';
 import { isAggregateFunction } from './functions.js';
-import { columnIndex } from './joins.js';
+import { columnIndex } from './column-lookup.js';
 import { alias, sources, type Locks } from './sources.js';
 import {
   CedarError,
